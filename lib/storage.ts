@@ -42,3 +42,8 @@ export function getCurrentExhibit(): Exhibit | null {
 export function isAlreadySaved(id: string): boolean {
   return getExhibits().some((e) => e.id === id);
 }
+
+export function deleteAllExhibits(): void {
+  localStorage.removeItem(EXHIBITS_KEY);
+  localStorage.removeItem(CURRENT_KEY);
+}

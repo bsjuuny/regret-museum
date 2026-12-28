@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import DeviceDataNotice from '@/components/DeviceDataNotice';
 
 export default function HomePage() {
   return (
@@ -63,6 +64,7 @@ export default function HomePage() {
         <p className="text-xs text-stone-600">
           회원가입 없음 · 광고 없음 · 로컬 저장
         </p>
+        <DeviceDataNotice />
       </div>
     </main>
   );
