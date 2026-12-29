@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Exhibit } from '@/types/exhibit';
@@ -8,21 +8,40 @@ import { getCurrentExhibit, saveExhibit, isAlreadySaved } from '@/lib/storage';
 import { shareExhibit } from '@/lib/share';
 import MuseumCard from '@/components/MuseumCard';
 
+const subscribeToNothing = () => () => {};
+
+function ResultLoading() {
+  return (
+    <div className="min-h-screen bg-stone-900 flex items-center justify-center">
+      <div className="text-center space-y-3">
+        <div className="text-4xl animate-pulse">🏛️</div>
+        <p className="text-stone-400 text-sm">전시 준비 중…</p>
+      </div>
+    </div>
+  );
+}
+
+// 서버/하이드레이션 렌더에서는 localStorage를 읽을 수 없어 로딩 화면을 보여 주고,
+// 하이드레이션 직후 ResultContent가 마운트되며 현재 전시품을 읽는다.
 export default function ResultPage() {
+  const isClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+
+  return isClient ? <ResultContent /> : <ResultLoading />;
+}
+
+function ResultContent() {
   const router = useRouter();
-  const [exhibit, setExhibit] = useState<Exhibit | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [exhibit] = useState<Exhibit | null>(getCurrentExhibit);
+  const [saved, setSaved] = useState(() => (exhibit ? isAlreadySaved(exhibit.id) : false));
   const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied' | 'failed'>('idle');
 
   useEffect(() => {
-    const current = getCurrentExhibit();
-    if (!current) {
-      router.replace('/register');
-      return;
-    }
-    setExhibit(current);
-    setSaved(isAlreadySaved(current.id));
-  }, [router]);
+    if (!exhibit) router.replace('/register');
+  }, [exhibit, router]);
 
   function handleSave() {
     if (!exhibit || saved) return;
@@ -37,16 +56,7 @@ export default function ResultPage() {
     setTimeout(() => setShareStatus('idle'), 3000);
   }
 
-  if (!exhibit) {
-    return (
-      <div className="min-h-screen bg-stone-900 flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="text-4xl animate-pulse">🏛️</div>
-          <p className="text-stone-400 text-sm">전시 준비 중…</p>
-        </div>
-      </div>
-    );
-  }
+  if (!exhibit) return <ResultLoading />;
 
   const shareLabel =
     shareStatus === 'shared'
